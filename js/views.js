@@ -5,7 +5,7 @@ import {
 } from './state.js';
 import {
   ELEMENTS, levelInfo, stageName, monsterImg, timeAgo, fighter, elementMult, MOVES, league, hash,
-  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES, MUSIC, FINISH_BOOST_MIN_PAGES, FINISH_BOOST_HOURS,
+  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES, MUSIC, FINISH_BOOST_MIN_PAGES, FINISH_BOOST_HOURS, FINISH_BONUS, MAX_LEVEL, xpForLevel,
 } from './game.js';
 import { db } from './db.js';
 import { prefs, previewing } from './audio.js';
@@ -650,7 +650,10 @@ function dexSheet(s) {
 
 function meView() {
   const ach = achievements();
-  return `<header class="title"><h1>Profile</h1><div>${S.admin ? `<button class="btn ghost sm" data-a="sheet" data-s="admin">${ic('shield-check')} Admin</button> ` : ''}<button class="btn ghost sm" data-a="sheet" data-s="settings">${ic('gear')} Settings</button></div></header>
+  return `<header class="title"><h1>Profile</h1><div class="titlebtns">
+      ${S.admin ? `<button class="btn ghost sm iconbtn" data-a="sheet" data-s="admin" aria-label="Admin" title="Admin">${ic('shield-check')}</button>` : ''}
+      <button class="btn ghost sm" data-a="sheet" data-s="info">${ic('info')} Info</button>
+      <button class="btn ghost sm" data-a="sheet" data-s="settings">${ic('gear')} Settings</button></div></header>
     ${trainerCard(S.me)}
     <button class="btn gold wide" data-a="go" data-tab="shop">${ic('shopping-cart')} Shop · ${fmt(S.me.coins)} ${COIN}</button>
     ${fusionSection()}
@@ -832,6 +835,47 @@ function eggSheet(s) {
     <button class="btn gold big wide">Adopt for 300 ${COIN}</button></form>`;
 }
 
+// "How Pagelings works": the rules in plain words. Numbers come from js/game.js so this stays true when they change.
+function infoSheet() {
+  const mon = active(), lv = levelInfo(mon.xp), st = streak(), bonus = streakBonus(st), boost = boostEnd();
+  const sec = (icon, color, title, items, now = '') => `<section class="info-sec" style="--c:${color}">
+      <h3><span class="ib">${ic(icon)}</span>${title}</h3><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>${now ? `<p class="info-now">${now}</p>` : ''}</section>`;
+  const loop = ['fire', 'plant', 'water', 'fire'].map((k) => `${elIc(k)} ${ELEMENTS[k].name}`).join(' <span class="muted">beats</span> ');
+  return `<h2>How Pagelings works</h2><p class="muted info-lead">Read real pages, log them here, and your monster grows.</p>
+    <div class="infosheet">
+    ${sec('sparkle', 'var(--el-soft)', 'Earning XP', [
+      `Every page you log gives <b>1 XP</b> to your active monster (switch it on Home).`,
+      `Streak bonus: <b>+10% XP</b> from a 7-day streak, <b>+20%</b> from 30 days.`,
+      `Finish a book: <b>+${FINISH_BONUS} XP</b> bonus and <b>+${FINISH_BONUS} coins</b>.`,
+      `<b>Double XP</b> makes page XP count twice: buy a potion in the Shop (${XP_BOOST_PRICE} coins, ${XP_BOOST_MINUTES} min) or finish a book over ${FINISH_BOOST_MIN_PAGES} pages (${FINISH_BOOST_HOURS} hours). The finish bonus is never doubled.`,
+    ], `${boost ? `${ic('lightning')} Double XP is on until <b>${until(boost)}</b>. ` : ''}${bonus > 1 ? `${ic('fire')} Your ${st}-day streak gives <b>+${Math.round((bonus - 1) * 100)}% XP</b>.` : `${ic('fire')} Read ${7 - Math.min(st, 6)} more day${7 - Math.min(st, 6) === 1 ? '' : 's'} in a row for the first streak bonus.`}`)}
+    ${sec('egg-crack', 'var(--c-violet)', 'Levels and evolution', [
+      `Eggs hatch after <b>${HATCH_PAGES} pages</b>.`,
+      `Each level takes a few more pages than the last.`,
+      `Monsters evolve at <b>level ${EVOLVE_1}</b> (about ${fmt(xpForLevel(EVOLVE_1))} XP) and <b>level ${EVOLVE_2}</b> (about ${fmt(xpForLevel(EVOLVE_2))} XP). Max level is ${MAX_LEVEL}.`,
+      `Your <b>trainer level</b> adds up the XP of all your monsters and earns you titles.`,
+    ], lv.level >= MAX_LEVEL ? `${h(mon.name)} is at the max level, ${MAX_LEVEL}!` : lv.level ? `${h(mon.name)} is level ${lv.level}: <b>${fmt(lv.need - lv.cur)} XP</b> to level ${lv.level + 1}.` : `${h(mon.name)} hatches in <b>${fmt(lv.need - lv.cur)} pages</b>.`)}
+    ${sec('coins', 'var(--gold)', 'Coins', [
+      `<b>1 coin</b> for every 2 pages, plus <b>${FINISH_BONUS}</b> for each finished book.`,
+      `More from daily quests, won battles, duels with friends and the weekly raid.`,
+      `Spend them in the Shop on boosts, eggs, habitats and music.`,
+    ])}
+    ${sec('fire', 'var(--c-orange)', 'Streaks', [
+      `Log at least one page every day to grow your streak.`,
+      `A <b>streak freeze</b> from the Shop saves it if you miss a day (you can hold 2).`,
+    ])}
+    ${sec('sword', 'var(--bad)', 'Battles', [
+      `Every <b>${PAGES_PER_ENERGY} pages</b> you read charge 1 energy (max ${MAX_ENERGY}); a battle costs 1.`,
+      `<span class="info-loop">${loop}</span>: a strong match hits <b>1.5×</b> harder. Hybrids from the Fusion Lab beat more.`,
+      `Wins earn coins and trophies that move you up the leagues.`,
+    ])}
+    ${sec('shield-check', 'var(--good)', 'Fair play', [
+      `You can log up to <b>${DAILY_PAGE_LIMIT} pages a day</b>.`,
+      `Log only what you really read: it's your monster, your streak and your friends' trust.`,
+    ])}
+    </div>`;
+}
+
 function settingsSheet(s) {
   const mon = active();
   return `<h2>Settings</h2>
@@ -879,7 +923,7 @@ function adminSheet(s) {
     <section class="card list">${players}</section>`;
 }
 
-const SHEETS = { log: logSheet, addbook: addBookSheet, book: bookSheet, newduel: newDuelSheet, egg: eggSheet, settings: settingsSheet, fuse: fuseSheet, admin: adminSheet, dex: dexSheet };
+const SHEETS = { log: logSheet, addbook: addBookSheet, book: bookSheet, info: infoSheet, newduel: newDuelSheet, egg: eggSheet, settings: settingsSheet, fuse: fuseSheet, admin: adminSheet, dex: dexSheet };
 
 // ---------- overlays ----------
 function partyView(p) {
