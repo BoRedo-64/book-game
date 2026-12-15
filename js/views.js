@@ -770,9 +770,9 @@ const SHOP = [
   {
     id: 'habitats', name: 'Habitats', icon: 'tree-evergreen', blurb: 'Backdrops for your monster at home and in battle.',
     items: () => Object.entries(HABITATS).map(([k, hb]) => {
-      const owned = k === 'default' || (S.me.state.habitats || []).includes(k), mon = active();
+      const owned = k === 'default' || (S.me.state.habitats || []).includes(k);
       return { name: hb.name, desc: hb.desc,
-        art: monImg(mon), artCls: `hab hab-${k} el-${mon.element}`,
+        art: '', artCls: `hab hab-${k}`, // just the painting, so the whole backdrop shows
         price: hb.price, action: owned ? 'setHabitat' : 'buy', attrs: `data-item="habitat" data-id="${k}"`,
         status: S.me.habitat === k ? 'on' : owned ? 'owned' : '' };
     }),

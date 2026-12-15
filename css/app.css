@@ -544,8 +544,7 @@ body.splashing { overflow: hidden; }
 .sitem .btn { margin-top: 6px; width: 100%; }
 .sitem-art { height: 92px; border-radius: 14px; display: grid; place-items: center; background: #2a2160; overflow: hidden; }
 .sitem-art img { max-width: 72%; max-height: 80px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
-.sitem-art.hab { padding: 0; border: 0; align-items: end; }
-.sitem-art.hab img { max-height: 70px; margin-bottom: 6px; }
+.sitem-art.hab { padding: 0; border: 0; background: var(--hab-img) center / cover no-repeat !important; } /* no dark fade: nothing to read on top */
 .sitem-art[class*='el-']:not(.hab) { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--el) 45%, transparent), #2a2160 70%); }
 .sart { font-size: 48px; line-height: 1; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
 
