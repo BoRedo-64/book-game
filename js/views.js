@@ -1,11 +1,11 @@
 // All screens, rendered as HTML strings from state.
 import {
   S, active, person, nameOf, monsterOf, pagesToday, pagesLeftToday, weekPages, streak, quests, raid, ranking,
-  achievements, duelView, badges, today, daily, foughtToday, trainer,
+  achievements, duelView, badges, today, daily, foughtToday, trainer, boostEnd,
 } from './state.js';
 import {
   ELEMENTS, levelInfo, stageName, monsterImg, timeAgo, fighter, elementMult, MOVES, league, hash,
-  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus,
+  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES,
 } from './game.js';
 import { db } from './db.js';
 import { prefs } from './audio.js';
@@ -18,6 +18,7 @@ export const COIN = '<img class="ico" src="assets/coin.webp" alt="coins">';
 export const ENERGY = '<img class="ico" src="assets/energy.webp" alt="energy">';
 export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n).toLocaleString();
+const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const pct = (a, b) => Math.max(0, Math.min(100, b ? (a / b) * 100 : 0));
 const bar = (a, b, cls = '') => `<div class="bar ${cls}"><i style="width:${pct(a, b)}%"></i></div>`;
 const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`;
@@ -126,7 +127,8 @@ function homeView() {
       <div class="ring" style="--p:${pct(pt, goal)}"><b>${pt}</b><small>/ ${goal}</small></div>
       <div><h3>${pt >= goal ? 'Daily goal done!' : 'Today’s pages'}</h3>
         <p class="muted">${pt >= goal ? 'Everything extra is bonus XP for your monster.' : `${goal - pt} pages to go.`}
-        ${bonus > 1 ? `<br>Streak bonus: +${Math.round((bonus - 1) * 100)}% XP` : ''}</p></div>
+        ${bonus > 1 ? `<br>Streak bonus: +${Math.round((bonus - 1) * 100)}% XP` : ''}
+        ${boostEnd() ? `<br><img class="ico" src="assets/xp-potion.webp" alt=""> Double XP until ${clock(boostEnd())}` : ''}</p></div>
     </section>
     ${reading.length ? `<h3 class="h">Keep reading</h3><div class="hscroll">${reading.map((b) => `
       <button class="bookchip" data-a="openLog" data-id="${b.id}">${cover(b)}
@@ -748,6 +750,9 @@ const SHOP = [
         price: 60, action: 'buy', attrs: 'data-item="freeze"', status: S.me.freezes >= 2 ? 'full' : '' },
       { name: 'Energy drink', desc: `Refills battle energy to full (${S.me.energy}/${MAX_ENERGY} now). One per day.`, art: `<img src="assets/energy.webp" alt="">`,
         price: 40, action: 'buy', attrs: 'data-item="energy"', status: daily().refills >= 1 ? 'done' : S.me.energy >= MAX_ENERGY ? 'full' : '' },
+      { name: 'Double XP', desc: boostEnd() ? `Active until ${clock(boostEnd())}. Every page counts twice!` : `x2 XP from reading for the next ${XP_BOOST_MINUTES} minutes.`,
+        art: `<img src="assets/xp-potion.webp" alt="">`,
+        price: XP_BOOST_PRICE, action: 'buy', attrs: 'data-item="xpboost"', status: boostEnd() ? 'on' : '' },
     ],
   },
   {

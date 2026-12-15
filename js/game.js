@@ -62,6 +62,8 @@ export const EVOLVE_2 = 30;
 export const MAX_LEVEL = 60;
 export const MAX_ENERGY = 5;
 export const PAGES_PER_ENERGY = 10;
+export const XP_BOOST_PRICE = 100; // shop item: double XP from reading...
+export const XP_BOOST_MINUTES = 30; // ...for this long after buying it
 
 const need = (level) => 20 + 5 * level; // pages to go from `level` to `level + 1`
 

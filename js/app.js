@@ -1,5 +1,5 @@
 // Boot, event wiring and every action the player can take.
-import { S, active, person, monsterOf, loadAll, daily, foughtToday, quests, raid, duelView, today, pagesLeftToday } from './state.js';
+import { S, active, person, monsterOf, loadAll, daily, foughtToday, quests, raid, duelView, today, pagesLeftToday, boostEnd, xpMult } from './state.js';
 import { view, h, COIN, ENERGY } from './views.js';
 import { db } from './db.js';
 import * as G from './game.js';
@@ -66,7 +66,8 @@ async function logReading(book, page) {
   const mon = active(), before = G.levelInfo(mon.xp);
   const streakPatch = G.streakAfterReading(S.me);
   const newStreak = streakPatch.streak ?? S.me.streak;
-  const xp = Math.round(pages * G.streakBonus(newStreak)) + (finished ? 50 : 0);
+  const mult = xpMult(); // 2 while a Double XP boost from the shop is running (pages only, not the finish bonus)
+  const xp = Math.round(pages * G.streakBonus(newStreak)) * mult + (finished ? 50 : 0);
   const coins = Math.floor(pages / 2) + (finished ? 50 : 0);
   const carry = (S.me.state.carry || 0) + pages;
   const energy = Math.min(G.MAX_ENERGY, S.me.energy + Math.floor(carry / G.PAGES_PER_ENERGY));
@@ -99,14 +100,14 @@ async function logReading(book, page) {
 
   S.sheet = finished ? { s: 'book', id: book.id } : null;
   render();
-  toast(`+${xp} XP · +${coins} ${COIN}${gainedEnergy ? ` · +${gainedEnergy} ${ENERGY}` : ''}`);
+  toast(`+${xp} XP${mult > 1 ? ' (2×)' : ''} · +${coins} ${COIN}${gainedEnergy ? ` · +${gainedEnergy} ${ENERGY}` : ''}`);
 }
 
 function updateGain() {
   const input = document.getElementById('lg-page'), out = document.getElementById('lg-gain');
   if (!input || !out) return;
   const pages = clamp(parseInt(input.value, 10) || 0, +input.dataset.from, +input.dataset.max) - input.dataset.from;
-  out.innerHTML = pages > 0 ? `+${pages} pages read → +${pages} XP · +${Math.floor(pages / 2)} ${COIN}` : 'Tap + to add the pages you read';
+  out.innerHTML = pages > 0 ? `+${pages} pages read → +${pages * xpMult()} XP${xpMult() > 1 ? ' (2×)' : ''} · +${Math.floor(pages / 2)} ${COIN}` : 'Tap + to add the pages you read';
   out.classList.toggle('on', pages > 0);
 }
 
@@ -336,6 +337,10 @@ const A = {
       const dl = daily();
       if (dl.refills >= 1) return toast('You already bought an energy drink today. Come back tomorrow!');
       await saveMe({ coins: S.me.coins - 40, energy: G.MAX_ENERGY, state: { ...st, daily: { ...dl, refills: (dl.refills || 0) + 1 } } });
+    }
+    else if (d.item === 'xpboost' && S.me.coins >= G.XP_BOOST_PRICE) {
+      if (boostEnd()) return toast('Double XP is already running!');
+      await saveMe({ coins: S.me.coins - G.XP_BOOST_PRICE, state: { ...st, xpBoost: Date.now() + G.XP_BOOST_MINUTES * 60000 } });
     }
     else if (d.item === 'habitat' && S.me.coins >= G.HABITATS[d.id].price) {
       await saveMe({ coins: S.me.coins - G.HABITATS[d.id].price, habitat: d.id, state: { ...st, habitats: [...(st.habitats || []), d.id] } });

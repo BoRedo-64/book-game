@@ -40,6 +40,9 @@ export const pagesToday = () => pagesBetween(S.me.id, today(), today());
 export const pagesLeftToday = () => Math.max(0, DAILY_PAGE_LIMIT - pagesToday());
 export const weekPages = (uid) => pagesBetween(uid, weekStart());
 export const streak = () => liveStreak(S.me);
+/** End time (ms) of an active Double XP boost from the shop, or 0 when there is none. */
+export const boostEnd = () => ((S.me.state.xpBoost || 0) > Date.now() ? S.me.state.xpBoost : 0);
+export const xpMult = () => (boostEnd() ? 2 : 1);
 
 export const foughtToday = (id) => (daily().fought || []).includes(id);
 

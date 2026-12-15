@@ -55,6 +55,7 @@ The admin screen lists suspicious activity (more than 50 pages in a day, blocked
 | Hatch | 30 pages |
 | Evolutions | level 10 (about 400 pages) and level 30 (about 2,750 pages) |
 | XP | 1 per page, +10% on a 7-day streak, +20% on a 30-day streak, +50 for finishing a book |
+| Double XP | 100 coins in the shop: x2 XP from pages read for 30 minutes (the +50 for finishing a book isn't doubled) |
 | Coins | 1 per 2 pages, plus quests, duels, battles and the weekly raid |
 | Battle energy | 1 ⚡ per 10 pages read, a battle costs 1 |
 | Elements | Fire beats Plant, Plant beats Water, Water beats Fire |

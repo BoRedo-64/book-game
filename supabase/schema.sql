@@ -326,12 +326,12 @@ create trigger check_log before insert or update on public.logs
   for each row execute function public.check_log();
 
 -- ---------- stats edited outside the app ----------
--- Reading 100 pages earns at most ~170 XP, so bigger jumps mean someone edited the numbers by hand.
+-- Reading 100 pages earns at most ~170 XP (~290 with the Double XP boost), so bigger jumps mean someone edited the numbers by hand.
 create or replace function public.check_stats() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if tg_table_name = 'monsters' then
-    if new.xp - (case when tg_op = 'INSERT' then 0 else old.xp end) > 200 then
+    if new.xp - (case when tg_op = 'INSERT' then 0 else old.xp end) > 350 then
       perform flag(new.owner, 'xp_jump', current_date, new.xp - (case when tg_op = 'INSERT' then 0 else old.xp end));
     end if;
   elsif new.total_pages - old.total_pages > 100 then
