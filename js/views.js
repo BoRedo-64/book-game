@@ -263,7 +263,7 @@ function raidTab() {
       <h2>${h(r.name)}</h2><p class="muted">${h(r.line)}</p>
       ${bar(r.left, r.hp, 'hp')}<p><b>${fmt(r.left)}</b> / ${fmt(r.hp)} HP</p>
       ${r.dead ? (r.claimed ? `<p class="tick">Reward claimed ${ic('check')}</p>`
-        : r.mine > 0 ? `<button class="btn gold wide" data-a="raidClaim">Claim ${r.reward} ${COIN} + ${ic('snowflake', 'i-ice')} streak freeze</button>` : '<p class="muted">Read at least a page this week to share the loot.</p>')
+        : r.mine > 0 ? `<button class="btn gold wide" data-a="raidClaim">Claim ${r.reward} ${COIN} + <img class="ico" src="assets/streak-freeze.webp" alt=""> streak freeze</button>` : '<p class="muted">Read at least a page this week to share the loot.</p>')
         : '<p class="hint">Every page you and your friends read this week deals 1 damage. Beat it together before Monday.</p>'}
     </section>
     <h3 class="h">Damage dealt</h3>
@@ -457,7 +457,7 @@ function statsView() {
         <small>${lit ? 'You read today. Nice!' : st ? 'Read today to keep it going' : 'Read today to start one'} · Best ${plural(S.me.best_streak, 'day')}</small>
         <div class="sh-week">${week.map((w) => `<span class="${w.on ? 'on' : ''} ${w.future ? 'future' : ''} ${w.today ? 'today' : ''}"><i></i><small>${w.n[0]}</small></span>`).join('')}</div>
       </div>
-      ${S.me.freezes ? `<span class="sh-freeze" title="Streak freezes">${ic('snowflake', 'i-ice')} ${S.me.freezes}</span>` : ''}
+      ${S.me.freezes ? `<span class="sh-freeze" title="Streak freezes"><img class="ico" src="assets/streak-freeze.webp" alt=""> ${S.me.freezes}</span>` : ''}
     </section>
     <section class="kpis">
       ${kpi('book-open', '#5fb4ff', fmt(S.me.total_pages), 'pages read', 'all time')}
@@ -746,7 +746,7 @@ const SHOP = [
   {
     id: 'boosts', name: 'Boosts', icon: 'lightning', blurb: 'A helping hand for busy reading days.',
     items: () => [
-      { name: 'Streak freeze', desc: `Saves your streak if you miss a day. You have ${S.me.freezes}/2.`, art: `<span class="sart">${ic('snowflake', 'i-ice')}</span>`,
+      { name: 'Streak freeze', desc: `Saves your streak if you miss a day. You have ${S.me.freezes}/2.`, art: `<img src="assets/streak-freeze.webp" alt="">`,
         price: 60, action: 'buy', attrs: 'data-item="freeze"', status: S.me.freezes >= 2 ? 'full' : '' },
       { name: 'Energy drink', desc: `Refills battle energy to full (${S.me.energy}/${MAX_ENERGY} now). One per day.`, art: `<img src="assets/energy.webp" alt="">`,
         price: 40, action: 'buy', attrs: 'data-item="energy"', status: daily().refills >= 1 ? 'done' : S.me.energy >= MAX_ENERGY ? 'full' : '' },
