@@ -35,7 +35,7 @@ function sounds() {
   Audio.music(!S.ready ? null : S.battle ? 'battle' : 'home');
   if (S.tab !== 'shop' || S.battle || S.profile) Audio.stopPreview(); // a shop sample stops when you leave the shop
   const p = !S.battle && S.party[0];
-  if (p && p !== lastParty) Audio.sfx({ hatch: 'evolve', evolve: 'evolve', fuse: 'evolve', level: 'level' }[p.type]);
+  if (p && p !== lastParty) Audio.sfx({ hatch: 'evolve', evolve: 'evolve', fuse: 'evolve', level: 'level', finish: 'level' }[p.type]);
   lastParty = p || null;
 }
 
@@ -84,9 +84,11 @@ async function logReading(book, page) {
   const mon = active(), before = G.levelInfo(mon.xp);
   const streakPatch = G.streakAfterReading(S.me);
   const newStreak = streakPatch.streak ?? S.me.streak;
-  const mult = xpMult(); // 2 while a Double XP boost from the shop is running (pages only, not the finish bonus)
-  const xp = Math.round(pages * G.streakBonus(newStreak)) * mult + (finished ? 50 : 0);
-  const coins = Math.floor(pages / 2) + (finished ? 50 : 0);
+  const mult = xpMult(); // 2 while a Double XP boost is running (pages only, not the finish bonus)
+  const xp = Math.round(pages * G.streakBonus(newStreak)) * mult + (finished ? G.FINISH_BONUS : 0);
+  const coins = Math.floor(pages / 2) + (finished ? G.FINISH_BONUS : 0);
+  // Finishing a real book (over 50 pages) starts 24 hours of Double XP for the next reads; a shorter running boost is topped up, not stacked.
+  const boostUntil = finished && book.total_pages > G.FINISH_BOOST_MIN_PAGES ? Math.max(boostEnd(), Date.now() + G.FINISH_BOOST_HOURS * 3600e3) : 0;
   const carry = (S.me.state.carry || 0) + pages;
   const energy = Math.min(G.MAX_ENERGY, S.me.energy + Math.floor(carry / G.PAGES_PER_ENERGY));
   const gainedEnergy = energy - S.me.energy;
@@ -100,11 +102,16 @@ async function logReading(book, page) {
   await saveMe({
     ...streakPatch, coins: S.me.coins + coins, energy,
     total_pages: S.me.total_pages + pages, books_done: S.me.books_done + (finished ? 1 : 0),
-    state: { ...S.me.state, carry: carry % G.PAGES_PER_ENERGY },
+    state: { ...S.me.state, carry: carry % G.PAGES_PER_ENERGY, ...(boostUntil && { xpBoost: boostUntil }) },
   });
 
   post('read', { pages, title: book.title });
   const after = G.levelInfo(mon.xp), base = { name: mon.name, element: mon.element };
+  if (finished) { // the big moment comes first, then any hatch, evolution or level-up it caused
+    const { title, author, cover_url, total_pages } = book;
+    S.party.push({ type: 'finish', book: { title, author, cover_url, total_pages }, xp: G.FINISH_BONUS, coins: G.FINISH_BONUS, boostUntil, element: mon.element, stage: before.stage });
+    post('finish', { title });
+  }
   if (before.level === 0 && after.level >= 1) { S.party.push({ type: 'hatch', ...base }); post('hatch', base); }
   for (const stage of [2, 3]) {
     if (before.stage < stage && after.stage >= stage) { S.party.push({ type: 'evolve', stage, ...base }); post('evolve', { ...base, stage }); }
@@ -113,7 +120,6 @@ async function logReading(book, page) {
     S.party.push({ type: 'level', level: after.level, stage: after.stage, ...base });
   }
   if (Math.floor(after.level / 5) > Math.floor(before.level / 5)) post('level', { ...base, level: after.level - (after.level % 5) });
-  if (finished) { S.party.push({ type: 'finish', title: book.title, xp: 50, coins: 50 }); post('finish', { title: book.title }); }
   if (streakPatch.streak && [3, 7, 14, 30, 50, 100, 200, 365].includes(streakPatch.streak)) post('streak', { days: streakPatch.streak });
 
   S.sheet = finished ? { s: 'book', id: book.id } : null;

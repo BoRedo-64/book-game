@@ -5,7 +5,7 @@ import {
 } from './state.js';
 import {
   ELEMENTS, levelInfo, stageName, monsterImg, timeAgo, fighter, elementMult, MOVES, league, hash,
-  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES, MUSIC,
+  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES, MUSIC, FINISH_BOOST_MIN_PAGES, FINISH_BOOST_HOURS,
 } from './game.js';
 import { db } from './db.js';
 import { prefs, previewing } from './audio.js';
@@ -19,6 +19,7 @@ export const ENERGY = '<img class="ico" src="assets/energy.webp" alt="energy">';
 export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n).toLocaleString();
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+const until = (ms) => `${new Date(ms).toDateString() === new Date().toDateString() ? '' : 'tomorrow '}${clock(ms)}`; // "17:05" or "tomorrow 17:05"
 const pct = (a, b) => Math.max(0, Math.min(100, b ? (a / b) * 100 : 0));
 const bar = (a, b, cls = '') => `<div class="bar ${cls}"><i style="width:${pct(a, b)}%"></i></div>`;
 const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? '' : 's'}`;
@@ -128,7 +129,7 @@ function homeView() {
       <div><h3>${pt >= goal ? 'Daily goal done!' : 'Today’s pages'}</h3>
         <p class="muted">${pt >= goal ? 'Everything extra is bonus XP for your monster.' : `${goal - pt} pages to go.`}
         ${bonus > 1 ? `<br>Streak bonus: +${Math.round((bonus - 1) * 100)}% XP` : ''}
-        ${boostEnd() ? `<br><img class="ico" src="assets/xp-potion.webp" alt=""> Double XP until ${clock(boostEnd())}` : ''}</p></div>
+        ${boostEnd() ? `<br><img class="ico" src="assets/xp-potion.webp" alt=""> Double XP until ${until(boostEnd())}` : ''}</p></div>
     </section>
     ${reading.length ? `<h3 class="h">Keep reading</h3><div class="hscroll">${reading.map((b) => `
       <button class="bookchip" data-a="openLog" data-id="${b.id}">${cover(b)}
@@ -751,7 +752,7 @@ const SHOP = [
         price: 60, action: 'buy', attrs: 'data-item="freeze"', status: S.me.freezes >= 2 ? 'full' : '' },
       { name: 'Energy drink', desc: `Refills battle energy to full (${S.me.energy}/${MAX_ENERGY} now). One per day.`, art: `<img src="assets/energy.webp" alt="">`,
         price: 40, action: 'buy', attrs: 'data-item="energy"', status: daily().refills >= 1 ? 'done' : S.me.energy >= MAX_ENERGY ? 'full' : '' },
-      { name: 'Double XP', desc: boostEnd() ? `Active until ${clock(boostEnd())}. Every page counts twice!` : `x2 XP from reading for the next ${XP_BOOST_MINUTES} minutes.`,
+      { name: 'Double XP', desc: boostEnd() ? `Active until ${until(boostEnd())}. Every page counts twice!` : `x2 XP from reading for the next ${XP_BOOST_MINUTES} minutes.`,
         art: `<img src="assets/xp-potion.webp" alt="">`,
         price: XP_BOOST_PRICE, action: 'buy', attrs: 'data-item="xpboost"', status: boostEnd() ? 'on' : '' },
     ],
@@ -897,12 +898,37 @@ function partyView(p) {
     art = `<div class="fz-ritual big el-${p.element}">${p.parents.map((x, i) => `<img class="fz-p p${i}" src="${monsterImg(x, 3)}" alt="">`).join('')}
       <span class="fz-vortex"></span><img class="fz-egg" src="${monsterImg(p.element, 0)}" alt=""></div>`;
     title = 'Fusion!'; text = `${p.parents.map((x) => ELEMENTS[x].name).join(' and ')} made a <b>${el.stages[0]}</b>. Read ${HATCH_PAGES} pages to hatch <b>${h(p.name)}</b>!`;
-  } else if (p.type === 'finish') {
-    art = `<div class="bigemoji">${ic('book', 'i-book')}</div>`;
-    title = 'Book finished!'; text = `<i>${h(p.title)}</i> is done. Bonus: +${p.xp} XP and +${p.coins} ${COIN}.`;
-  }
-  return `<div class="party el-${p.element || 'fire'}"><div class="confetti">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100};--d:${(i % 7) * 0.12}s;--c:${i % 5}"></i>`).join('')}</div>
+  } else if (p.type === 'finish') return finishParty(p);
+  return `<div class="party el-${p.element || 'fire'}">${confetti()}
     ${art}<h1>${title}</h1><p>${text}</p><button class="btn primary big" data-a="partyNext">Continue</button></div>`;
+}
+
+const confetti = (n = 26) => `<div class="confetti">${Array.from({ length: n }, (_, i) => `<i style="--x:${(i * 37) % 100};--d:${(i % 7) * 0.12}s;--c:${i % 5}"></i>`).join('')}</div>`;
+
+// Finishing a book: its cover flips in over a slow golden sunburst, pages flutter out, your monster cheers,
+// then the rewards land one by one (timings in css/app.css, "book finished celebration").
+function finishParty(p) {
+  const b = p.book;
+  const pages = [[-100, -120, -40], [-130, -30, 25], [-80, 80, -60], [100, -118, 35], [132, -24, -25], [88, 84, 50]];
+  const sparks = [[-96, -78, 0], [96, -96, 0.6], [-112, 36, 1.1], [104, 30, 1.6], [-8, -136, 0.9]];
+  return `<div class="party finishparty el-${p.element}">${confetti(34)}
+    <div class="fp-stage" aria-hidden="true">
+      <i class="fp-rays"></i><i class="fp-glow"></i>
+      ${pages.map(([x, y, r], i) => `<i class="fp-page" style="--x:${x}px;--y:${y}px;--r:${r}deg;--d:${(0.6 + i * 0.17).toFixed(2)}s"></i>`).join('')}
+      <div class="fp-book">${cover(b, 'fp-cover')}</div>
+      ${sparks.map(([x, y, d]) => `<span class="fp-spark" style="--x:${x}px;--y:${y}px;--d:${d}s">${ic('sparkle')}</span>`).join('')}
+      <img class="fp-mon" src="${monsterImg(p.element, p.stage)}" alt="">
+    </div>
+    <h1>Book finished!</h1>
+    <p><i>${h(b.title)}</i>${b.author ? ` by ${h(b.author)}` : ''}<small class="fp-pages">${fmt(b.total_pages)} pages read, cover to cover</small></p>
+    <div class="fp-rewards">
+      <span class="fp-chip xp" style="--d:1.3s">${ic('sparkle')} +${p.xp} XP <small>bonus</small></span>
+      <span class="fp-chip coin" style="--d:1.45s">+${p.coins} ${COIN}</span>
+      ${p.boostUntil
+        ? `<span class="fp-chip boost" style="--d:1.65s"><img src="assets/xp-potion.webp" alt=""><span><b>Double XP for ${FINISH_BOOST_HOURS} hours</b><small>Every page counts twice until ${until(p.boostUntil)}</small></span></span>`
+        : `<small class="fp-note">Books over ${FINISH_BOOST_MIN_PAGES} pages also give ${FINISH_BOOST_HOURS} hours of Double XP.</small>`}
+    </div>
+    <button class="btn primary big" data-a="partyNext">Continue</button></div>`;
 }
 
 function battleView(b) {

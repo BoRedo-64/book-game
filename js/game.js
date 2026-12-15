@@ -64,6 +64,9 @@ export const MAX_ENERGY = 5;
 export const PAGES_PER_ENERGY = 10;
 export const XP_BOOST_PRICE = 100; // shop item: double XP from reading...
 export const XP_BOOST_MINUTES = 30; // ...for this long after buying it
+export const FINISH_BONUS = 50; // XP and coins for finishing a book
+export const FINISH_BOOST_MIN_PAGES = 50; // finishing a book longer than this...
+export const FINISH_BOOST_HOURS = 24; // ...also gives this many hours of Double XP (tops up a shorter boost, never stacks)
 
 const need = (level) => 20 + 5 * level; // pages to go from `level` to `level + 1`
 
