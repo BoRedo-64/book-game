@@ -1,7 +1,7 @@
 // Shared app state + values derived from it.
 import { db } from './db.js';
 import {
-  dayStr, addDays, diffDays, weekStart, levelInfo, hash, raidFor, liveStreak, ACHIEVEMENTS, ELEMENTS, DAILY_PAGE_LIMIT, trainerLevel,
+  dayStr, addDays, diffDays, weekStart, levelInfo, hash, raidFor, liveStreak, ACHIEVEMENTS, ELEMENTS, DAILY_PAGE_LIMIT, trainerLevel, MUSIC,
 } from './game.js';
 
 export const S = {
@@ -43,6 +43,9 @@ export const streak = () => liveStreak(S.me);
 /** End time (ms) of an active Double XP boost from the shop, or 0 when there is none. */
 export const boostEnd = () => ((S.me.state.xpBoost || 0) > Date.now() ? S.me.state.xpBoost : 0);
 export const xpMult = () => (boostEnd() ? 2 : 1);
+/** Songs from the shop: the free classic theme plus every one bought. bgm() is the one picked as background music. */
+export const ownsMusic = (id) => id === 'classic' || (S.me.state.music || []).includes(id);
+export const bgm = () => (MUSIC[S.me.state.bgm] && ownsMusic(S.me.state.bgm) ? S.me.state.bgm : 'classic');
 
 export const foughtToday = (id) => (daily().fought || []).includes(id);
 

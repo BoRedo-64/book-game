@@ -27,7 +27,7 @@ begin
     coins = 10000,
     energy = 5,
     active_monster = coalesce(active_monster, (select id from public.monsters where owner = v_id limit 1)),
-    state = jsonb_set(state, '{habitats}', '["library", "sunset", "crystal", "clouds"]')
+    state = jsonb_set(jsonb_set(state, '{habitats}', '["library", "sunset", "crystal", "clouds"]'), '{music}', '["lofi", "grass", "valley", "embers"]')
   where id = v_id;
 
   alter table public.monsters enable trigger check_stats;

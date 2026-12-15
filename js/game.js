@@ -291,6 +291,19 @@ export const HABITATS = {
   clouds: { name: 'Cloud Kingdom', price: 180, desc: 'A sky castle above the clouds.' },
 };
 
+// Background music sold in the shop; the one you pick plays everywhere except battles.
+// 'classic' is free and owned by everyone. Each song also has a 6-second preview
+// from its middle at assets/audio/music/<id>-preview.mp3 (originals in Ressources/Music/).
+export const MUSIC_PRICE = 150;
+export const MUSIC = {
+  classic: { name: 'Classic Theme', price: 0, len: '1:24', color: '#ffc93c', src: 'assets/audio/home.mp3', desc: 'The tune your adventure started with.' },
+  lofi: { name: 'Hometown Lo-fi', price: MUSIC_PRICE, len: '2:21', color: '#ff8fb8', src: 'assets/audio/music/lofi.mp3', desc: 'Mellow beats for cozy reading.' },
+  grass: { name: 'Tall Grass Trail', price: MUSIC_PRICE, len: '2:50', color: '#5fc43c', src: 'assets/audio/music/grass.mp3', desc: 'Adventure waits past the next page.' },
+  valley: { name: 'Legendary Valley', price: MUSIC_PRICE, len: '2:50', color: '#3d9dff', src: 'assets/audio/music/valley.mp3', desc: 'Echoes from an ancient land.' },
+  embers: { name: 'Shadows & Embers', price: MUSIC_PRICE, len: '2:53', color: '#ff7a2f', src: 'assets/audio/music/embers.mp3', desc: 'A darker tune for a gripping chapter.' },
+};
+export const musicPreview = (id) => `assets/audio/music/${id}-preview.mp3`;
+
 export const DUEL_TYPES = {
   1: { name: 'Sprint', days: 1, prize: 20 },
   3: { name: 'Clash', days: 3, prize: 50 },

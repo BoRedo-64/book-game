@@ -1,14 +1,14 @@
 // All screens, rendered as HTML strings from state.
 import {
   S, active, person, nameOf, monsterOf, pagesToday, pagesLeftToday, weekPages, streak, quests, raid, ranking,
-  achievements, duelView, badges, today, daily, foughtToday, trainer, boostEnd,
+  achievements, duelView, badges, today, daily, foughtToday, trainer, boostEnd, ownsMusic, bgm,
 } from './state.js';
 import {
   ELEMENTS, levelInfo, stageName, monsterImg, timeAgo, fighter, elementMult, MOVES, league, hash,
-  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES,
+  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES, MUSIC,
 } from './game.js';
 import { db } from './db.js';
-import { prefs } from './audio.js';
+import { prefs, previewing } from './audio.js';
 import { ic } from './icons.js';
 
 const RAID_IMG = 'assets/monsters/dark-3.webp', RAID_DEAD_IMG = 'assets/monsters/dark-defeated.webp';
@@ -741,6 +741,7 @@ function newDuelSheet(s) {
 // ---------- shop ----------
 // The catalog. To add an item, add an entry to a category's items(); to add a
 // category, add an object here. Each item: { name, desc, art, price, action, attrs, status }
+// plus optional artCls, cls (extra classes on the card) and card (attributes on the card, e.g. a tap action).
 // status: '' (buyable), 'full', 'owned', 'on' (owned and in use), 'done' (daily limit reached). Buying is handled by A.buy in app.js.
 const SHOP = [
   {
@@ -776,12 +777,32 @@ const SHOP = [
         status: S.me.habitat === k ? 'on' : owned ? 'owned' : '' };
     }),
   },
+  {
+    id: 'music', name: 'Music', icon: 'music-notes', blurb: 'Tap a record to hear a 6-second sample. The song you pick plays in the background.',
+    items: () => {
+      const p = previewing();
+      return Object.entries(MUSIC).map(([k, t]) => {
+        const owned = ownsMusic(k), on = p?.id === k;
+        return { name: t.name, desc: t.desc, art: discArt(t, on), artCls: 'disc-art',
+          price: t.price, action: owned ? 'setMusic' : 'buy', attrs: `data-item="music" data-id="${k}"`,
+          status: bgm() === k ? 'on' : owned ? 'owned' : '',
+          cls: `music ${on ? (p.elapsed == null ? 'loading' : 'playing') : ''}`,
+          card: `data-a="preview" data-id="${k}" style="--disc:${t.color};--t:${on && p.elapsed ? -p.elapsed : 0}s"` };
+      });
+    },
+  },
 ];
+
+// A vinyl record in the song's colour. Tapping anywhere on the card plays the sample (A.preview in app.js);
+// the button is there so it can also be reached with the keyboard.
+const discArt = (t, on) => `<button type="button" class="disc-btn" aria-label="Play a 6-second sample of ${h(t.name)}" aria-pressed="${on}">
+    <span class="disc"><i><b></b></i></span><span class="disc-len">${t.len}</span>
+    <span class="disc-play">${ic('play', 'i-play')}${ic('stop', 'i-stop')}</span></button><i class="disc-bar"></i>`;
 
 function shopItem(it) {
   const label = { full: 'Full', on: 'In use', owned: 'Use', fuse: `${ic('dna')} Fuse`, locked: `${ic('lock')} Locked`, done: 'Tomorrow' }[it.status] || `${it.price} ${COIN}`;
   const off = ['full', 'on', 'locked', 'done'].includes(it.status) || (!it.status && it.price > S.me.coins);
-  return `<div class="sitem ${it.status}">
+  return `<div class="sitem ${it.status} ${it.cls || ''}" ${it.card || ''}>
     <div class="sitem-art ${it.artCls || ''}">${it.art}</div>
     <b>${h(it.name)}</b><small>${h(it.desc)}</small>
     <button class="btn ${it.status === 'owned' ? 'primary' : 'gold'} sm" data-a="${it.action}" ${it.attrs} ${off ? 'disabled' : ''}>${label}</button>

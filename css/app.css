@@ -548,6 +548,40 @@ body.splashing { overflow: hidden; }
 .sitem-art[class*='el-']:not(.hab) { background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--el) 45%, transparent), #2a2160 70%); }
 .sart { font-size: 48px; line-height: 1; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .4)); }
 
+/* music records: tap the card for a 6-second sample */
+.sitem.music { cursor: pointer; }
+.sitem-art.disc-art { position: relative; background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--disc) 40%, transparent), #2a2160 72%); }
+.disc-btn { width: 100%; height: 100%; display: grid; place-items: center; border-radius: 14px; }
+.disc-btn:focus-visible { outline-offset: -3px; }
+.disc { position: relative; width: 76px; height: 76px; border-radius: 50%; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); }
+.disc > i { /* the part that turns: grooves + label */
+  position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center;
+  background: repeating-radial-gradient(circle, #171030 0 1.6px, #271e49 2.1px 2.8px); box-shadow: inset 0 0 0 2px #0d0920;
+}
+.disc > i > b {
+  width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 2px color-mix(in srgb, var(--disc) 55%, #000);
+  background: radial-gradient(circle, #2a2160 0 2.5px, transparent 3px),
+    conic-gradient(var(--disc) 0 25%, color-mix(in srgb, var(--disc) 65%, #fff) 0 50%, var(--disc) 0 75%, color-mix(in srgb, var(--disc) 65%, #fff) 0);
+}
+.disc::after { /* light on the vinyl; stays still while the record turns */
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 20deg, transparent 0 6%, rgba(255, 255, 255, .16) 11%, transparent 17% 56%, rgba(255, 255, 255, .1) 61%, transparent 67%);
+}
+.sitem.playing .disc > i { animation: spin 1.8s linear infinite; }
+.sitem.loading .disc > i { animation: spin 4s linear infinite; }
+.disc-len { position: absolute; top: 6px; left: 7px; padding: 1px 7px; border-radius: 8px; background: rgba(14, 10, 34, .6); font: 600 11.5px var(--display); color: var(--muted); }
+.disc-play {
+  position: absolute; right: 7px; bottom: 9px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--gold); color: #3b2a00; box-shadow: 0 3px 0 var(--gold-d);
+}
+.disc-play .i { width: 13px; height: 13px; }
+.disc-play .i-stop, .sitem.playing .disc-play .i-play, .sitem.loading .disc-play .i-play { display: none; }
+.sitem.playing .disc-play .i-stop, .sitem.loading .disc-play .i-stop { display: block; }
+.disc-bar { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--disc); transform: scaleX(0); transform-origin: left; }
+.sitem.playing .disc-bar { animation: discbar 6s linear var(--t, 0s) forwards; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes discbar { to { transform: scaleX(1); } }
+
 /* ---------- family perks ---------- */
 .perk { color: var(--el-soft); font-size: 13px; }
 .burnbadge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: rgba(255, 122, 47, .22); color: #ffb37a; font-size: 12px; font-weight: 800; animation: pop .3s; }

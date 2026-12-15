@@ -1,5 +1,5 @@
 // Boot, event wiring and every action the player can take.
-import { S, active, person, monsterOf, loadAll, daily, foughtToday, quests, raid, duelView, today, pagesLeftToday, boostEnd, xpMult } from './state.js';
+import { S, active, person, monsterOf, loadAll, daily, foughtToday, quests, raid, duelView, today, pagesLeftToday, boostEnd, xpMult, ownsMusic, bgm } from './state.js';
 import { view, h, COIN, ENERGY } from './views.js';
 import { db } from './db.js';
 import * as G from './game.js';
@@ -31,10 +31,28 @@ function render() {
 }
 
 function sounds() {
+  if (S.me) Audio.setHome(G.MUSIC[bgm()].src);
   Audio.music(!S.ready ? null : S.battle ? 'battle' : 'home');
+  if (S.tab !== 'shop' || S.battle || S.profile) Audio.stopPreview(); // a shop sample stops when you leave the shop
   const p = !S.battle && S.party[0];
   if (p && p !== lastParty) Audio.sfx({ hatch: 'evolve', evolve: 'evolve', fuse: 'evolve', level: 'level' }[p.type]);
   lastParty = p || null;
+}
+
+const musicToast = (id, pre = '') => (Audio.prefs.music
+  ? `${pre}${ic('music-notes')} Now playing: ${h(G.MUSIC[id].name)}`
+  : `${pre}${h(G.MUSIC[id].name)} is your music now. Turn music on in Settings to hear it.`);
+
+// Shows which shop record is sampling without re-rendering the page: spins it and runs its 6-second bar.
+function paintPreview() {
+  const p = Audio.previewing();
+  root.querySelectorAll('.sitem[data-a="preview"]').forEach((el) => {
+    const on = p?.id === el.dataset.id;
+    el.classList.toggle('loading', on && p.elapsed == null);
+    el.classList.toggle('playing', on && p.elapsed != null);
+    el.style.setProperty('--t', `${on && p.elapsed ? -p.elapsed : 0}s`);
+    el.querySelector('.disc-btn')?.setAttribute('aria-pressed', on);
+  });
 }
 
 function toast(html) {
@@ -344,10 +362,24 @@ const A = {
     }
     else if (d.item === 'habitat' && S.me.coins >= G.HABITATS[d.id].price) {
       await saveMe({ coins: S.me.coins - G.HABITATS[d.id].price, habitat: d.id, state: { ...st, habitats: [...(st.habitats || []), d.id] } });
+    }
+    else if (d.item === 'music' && G.MUSIC[d.id] && !ownsMusic(d.id) && S.me.coins >= G.MUSIC[d.id].price) {
+      Audio.stopPreview();
+      await saveMe({ coins: S.me.coins - G.MUSIC[d.id].price, state: { ...st, music: [...(st.music || []), d.id], bgm: d.id } });
+      render();
+      return toast(musicToast(d.id, 'Purchased! '));
     } else return;
     render(); toast('Purchased!');
   },
   async setHabitat(d) { await saveMe({ habitat: d.id }); render(); },
+  async setMusic(d) {
+    if (!G.MUSIC[d.id] || !ownsMusic(d.id)) return;
+    Audio.stopPreview();
+    await saveMe({ state: { ...S.me.state, bgm: d.id } });
+    render(); toast(musicToast(d.id));
+  },
+  // Not async on purpose: a sample loading must not block other taps (run() locks while a promise is pending).
+  preview(d) { if (G.MUSIC[d.id]) Audio.preview(d.id, G.musicPreview(d.id), paintPreview); },
   async setGoal(d) { await saveMe({ daily_goal: +d.n }); render(); },
   sound(d) { Audio.setPref(d.k, d.on === '1'); render(); },
   async logout() {
