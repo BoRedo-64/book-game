@@ -460,12 +460,12 @@ function statsView() {
       ${S.me.freezes ? `<span class="sh-freeze" title="Streak freezes"><img class="ico" src="assets/streak-freeze.webp" alt=""> ${S.me.freezes}</span>` : ''}
     </section>
     <section class="kpis">
-      ${kpi('book-open', '#5fb4ff', fmt(S.me.total_pages), 'pages read', 'all time')}
-      ${kpi('books', '#58d68d', fmt(S.me.books_done), 'books finished', reading ? `${reading} in progress` : '')}
-      ${kpi('lightning', '#ffc93c', avg30, 'pages / day', 'last 30 days')}
-      ${kpi('star', '#ff8a3d', best ? fmt(best[1]) : 0, 'best day', best ? shortDate(best[0]) : '')}
-      ${kpi('check-circle', '#b98cff', `${read30}<small>/30</small>`, 'days read', 'last 30 days')}
-      ${kpi('fire', '#ff5d6c', S.me.best_streak, 'best streak', 'days')}
+      ${kpi('book-open', 'var(--c-blue)', fmt(S.me.total_pages), 'pages read', 'all time')}
+      ${kpi('books', 'var(--good)', fmt(S.me.books_done), 'books finished', reading ? `${reading} in progress` : '')}
+      ${kpi('lightning', 'var(--gold)', avg30, 'pages / day', 'last 30 days')}
+      ${kpi('star', 'var(--c-orange)', best ? fmt(best[1]) : 0, 'best day', best ? shortDate(best[0]) : '')}
+      ${kpi('check-circle', 'var(--c-violet)', `${read30}<small>/30</small>`, 'days read', 'last 30 days')}
+      ${kpi('fire', 'var(--bad)', S.me.best_streak, 'best streak', 'days')}
     </section>
     <h3 class="h"><span>${ic('chart-bar')} Pages read</span></h3>
     <section class="card chartcard">
@@ -489,9 +489,9 @@ function statsView() {
     </section>
     <h3 class="h"><span>${ic('sword')} Battle record</span></h3>
     <section class="kpis">
-      ${kpi('trophy', '#ffc93c', fmt(S.me.trophies), 'trophies', `${lg.name} league`)}
-      ${kpi('boxing-glove', '#ff5d6c', fmt(S.me.wins), 'battles won', 'all time')}
-      ${kpi('flag-checkered', '#5fb4ff', duelsWon, 'duels won', 'recent')}
+      ${kpi('trophy', 'var(--gold)', fmt(S.me.trophies), 'trophies', `${lg.name} league`)}
+      ${kpi('boxing-glove', 'var(--bad)', fmt(S.me.wins), 'battles won', 'all time')}
+      ${kpi('flag-checkered', 'var(--c-blue)', duelsWon, 'duels won', 'recent')}
     </section>
     ${myBattles.length ? `<section class="card form"><small>Last ${myBattles.length} battles</small><div>${myBattles.map((w) => `<i class="${w ? 'w' : 'l'}">${w ? 'W' : 'L'}</i>`).join('')}</div>
       <small>${Math.round((myBattles.filter(Boolean).length / myBattles.length) * 100)}% won</small></section>` : ''}`;
@@ -505,12 +505,12 @@ function trainerCard(p) {
   const t = trainer(p), mon = monsterOf(p), lg = league(p.trophies), me = p.id === S.me.id;
   const ach = me && achievements();
   const stats = [
-    ['book-open', fmt(p.total_pages), 'pages read', '#5fb4ff'],
-    ['books', fmt(p.books_done), 'books finished', '#58d68d'],
-    ['egg', t.monsters.length, t.monsters.length === 1 ? 'monster' : 'monsters', '#b98cff'],
-    ['fire', p.best_streak, 'best streak', '#ff8a3d'],
-    ['sword', fmt(p.wins), 'battles won', '#ff5d6c'],
-    ['trophy', fmt(p.trophies), 'trophies', '#ffc93c'],
+    ['book-open', fmt(p.total_pages), 'pages read', 'var(--c-blue)'],
+    ['books', fmt(p.books_done), 'books finished', 'var(--good)'],
+    ['egg', t.monsters.length, t.monsters.length === 1 ? 'monster' : 'monsters', 'var(--c-violet)'],
+    ['fire', p.best_streak, 'best streak', 'var(--c-orange)'],
+    ['sword', fmt(p.wins), 'battles won', 'var(--bad)'],
+    ['trophy', fmt(p.trophies), 'trophies', 'var(--gold)'],
   ];
   const team = [...t.monsters].sort((a, b) => b.xp - a.xp);
   return `<section class="tcard ${mon ? 'el-' + mon.element : ''}" style="--tc:${t.title.color}">
