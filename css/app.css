@@ -191,8 +191,26 @@ label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 6px
 .cover.fake { display: grid; place-items: center; padding: 5px; overflow: hidden; background: linear-gradient(150deg, hsl(var(--hue) 55% 42%), hsl(calc(var(--hue) + 40) 55% 26%)); }
 .cover.fake span { font: 600 10px/1.15 var(--display); text-align: center; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .cover.fake.sm span { font-size: 7px; }
-.quest { display: flex; align-items: center; gap: 12px; padding: 12px 0; } .quest > div { flex: 1; min-width: 0; }
-.quest.claimed { opacity: .5; } .reward { color: var(--gold); font-size: 14px; white-space: nowrap; }
+.quest { display: flex; align-items: center; gap: 14px; padding: 12px 0; } .quest > div { flex: 1; min-width: 0; }
+.quest.ready .bar i { background: linear-gradient(90deg, var(--gold-d), var(--gold)); }
+.quest.claimed > div b { color: var(--muted); } .quest.claimed .bar i { background: var(--good); }
+.reward, .qclaim { flex: none; min-width: 78px; justify-content: center; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 99px; font: 600 14px var(--display); white-space: nowrap; }
+.reward { color: var(--gold); background: color-mix(in srgb, var(--gold) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 24%, transparent); }
+.qclaim { /* ready to collect: a gold pill that gently pulses */
+  color: #3b2a00; font-weight: 700; background: linear-gradient(180deg, #ffdb70, var(--gold));
+  box-shadow: 0 3px 0 var(--gold-d); animation: qpulse 1.8s ease-out infinite; transition: transform .08s;
+}
+.qclaim:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--gold-d); animation: none; }
+@keyframes qpulse {
+  0% { box-shadow: 0 3px 0 var(--gold-d), 0 0 0 0 color-mix(in srgb, var(--gold) 55%, transparent); }
+  70%, 100% { box-shadow: 0 3px 0 var(--gold-d), 0 0 0 10px transparent; }
+}
+.qdone { /* claimed: green circle, white tick */
+  flex: none; width: 32px; height: 32px; margin: 0 23px; border-radius: 50%; /* centred in the same 78px column as the pills, so the bars line up */ display: grid; place-items: center; color: #fff;
+  background: radial-gradient(circle at 35% 28%, color-mix(in srgb, var(--good) 65%, #fff), var(--good) 55%, color-mix(in srgb, var(--good) 75%, #000));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--good) 35%, transparent), inset 0 -2px 0 rgba(0, 0, 0, .15);
+}
+.qdone .i { width: 18px; height: 18px; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); }
 .tick { color: var(--good); font-weight: 800; }
 .raidmini { display: flex; gap: 14px; align-items: center; background: linear-gradient(120deg, #3a1553, #1f1247); }
 .raidmini span { flex: 1; display: grid; } .raidmini b { font: 600 17px var(--display); }

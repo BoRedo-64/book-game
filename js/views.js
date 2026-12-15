@@ -137,10 +137,10 @@ function homeView() {
       <button class="card empty" data-a="sheet" data-s="addbook"><b>＋ Add your first book</b><small>Search by title or type it in.</small></button>`}
     <h3 class="h">Daily quests</h3>
     <section class="card list">${quests().map((q) => `
-      <div class="quest ${q.claimed ? 'claimed' : ''}">
+      <div class="quest ${q.claimed ? 'claimed' : q.done ? 'ready' : ''}">
         <div><b>${h(q.text)}</b>${bar(q.cur, q.max)}</div>
-        ${q.claimed ? `<span class="tick">${ic('check')}</span>` : q.done
-          ? `<button class="btn gold sm" data-a="claimQuest" data-id="${q.id}">+${q.reward} ${COIN}</button>`
+        ${q.claimed ? `<span class="qdone" role="img" aria-label="Reward claimed">${ic('tick')}</span>` : q.done
+          ? `<button class="qclaim" data-a="claimQuest" data-id="${q.id}" aria-label="Claim ${q.reward} coins">+${q.reward} ${COIN}</button>`
           : `<span class="reward">${q.reward} ${COIN}</span>`}
       </div>`).join('')}</section>
     <button class="card raidmini" data-a="go" data-tab="arena" data-sub="raid">
