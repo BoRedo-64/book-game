@@ -16,6 +16,9 @@ const elIc = (k) => ic(ELEMENTS[k].icon, `i-el el-${k}`);
 const lgIc = (lg) => ic(lg.icon, `i-${lg.tint}`);
 export const COIN = '<img class="ico" src="assets/coin.webp" alt="coins">';
 export const ENERGY = '<img class="ico" src="assets/energy.webp" alt="energy">';
+export const STREAK = '<img class="ico" src="assets/streak.webp" alt="">';
+// an icon name from icons.js, or ready-made <img> HTML like STREAK
+const anyIc = (x) => (x.startsWith('<') ? x : ic(x));
 export const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n).toLocaleString();
 const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -92,7 +95,7 @@ function mood(mon, info) {
 function topbar() {
   const st = streak(), lit = S.me.last_read === today();
   return `<header class="topbar">
-    <span class="stat ${lit ? 'lit' : ''}" title="Day streak">${ic('fire', 'i-fire')} <b>${st}</b></span>
+    <span class="stat ${lit ? 'lit' : ''}" title="Day streak">${STREAK} <b>${st}</b></span>
     <span class="stat" title="Battle energy">${ENERGY} <b>${S.me.energy}</b><small>/${MAX_ENERGY}</small></span>
     <button class="stat" data-a="go" data-tab="shop" title="Coins">${COIN} <b>${fmt(S.me.coins)}</b></button>
   </header>`;
@@ -290,7 +293,7 @@ function eventLine(e) {
     case 'hatch': return `hatched <b>${h(d.name)}</b> the ${stageName(d.element, 1)} ${ic('egg-crack', 'i-gold')}`;
     case 'evolve': return `<b>${h(d.name)}</b> evolved into ${stageName(d.element, d.stage)} ${ic('sparkle', 'i-gold')}`;
     case 'level': return `<b>${h(d.name)}</b> reached level ${d.level}`;
-    case 'streak': return `is on a <b>${d.days}-day streak</b> ${ic('fire', 'i-fire')}`;
+    case 'streak': return `is on a <b>${d.days}-day streak</b> ${STREAK}`;
     case 'battle': return `beat <b>${h(d.foe)}</b> in battle ${ic('sword')}`;
     case 'egg': return `adopted a new ${ELEMENTS[d.element]?.name} egg ${ic('egg')}`;
     case 'fuse': return `bred a <b>${ELEMENTS[d.element]?.name}</b> egg from ${(d.parents || []).map((p) => ELEMENTS[p]?.name).join(' + ')} ${ic('dna')}`;
@@ -314,7 +317,7 @@ function rankTab() {
   return `<p class="hint">Pages read since Monday. Resets every week.</p>
     <section class="card list">${rows.map((r, i) => `<button class="row ${r.p.id === S.me.id ? 'me' : ''}" ${openProfile(r.p.id)}>
       <span class="rank r${i + 1}">${['gold', 'silver', 'bronze'][i] ? ic('medal', `i-${['gold', 'silver', 'bronze'][i]}`) : i + 1}</span>${avatar(r.p)}
-      <div><b>${h(nameOf(r.p.id))}</b><small>${ic('fire', 'i-fire')} ${r.p.id === S.me.id ? streak() : r.p.streak} day streak</small></div>
+      <div><b>${h(nameOf(r.p.id))}</b><small>${STREAK} ${r.p.id === S.me.id ? streak() : r.p.streak} day streak</small></div>
       <b class="num">${fmt(r.pages)}<small> pages</small></b></button>`).join('')}</section>
     ${rows.length < 2 ? '<p class="emptynote">Add friends to make this a real race.</p>' : ''}`;
 }
@@ -331,7 +334,7 @@ function friendsTab() {
     ${S.friends.length ? `<h3 class="h">Friends</h3><section class="card list">${S.friends.map((f) => {
       const m = monsterOf(f), i = m && levelInfo(m.xp);
       return `<button class="row" ${openProfile(f.id)}>${avatar(f)}
-        <div><b>${h(f.username)}</b><small>${m ? `${h(m.name)} · ${i.level ? `Lv ${i.level}` : 'Egg'}` : 'No monster yet'} · ${ic('fire', 'i-fire')} ${f.streak}</small></div><span class="chev">›</span></button>`;
+        <div><b>${h(f.username)}</b><small>${m ? `${h(m.name)} · ${i.level ? `Lv ${i.level}` : 'Egg'}` : 'No monster yet'} · ${STREAK} ${f.streak}</small></div><span class="chev">›</span></button>`;
     }).join('')}</section>` : ''}
     ${S.outgoing.length ? `<h3 class="h">Sent</h3><section class="card list">${S.outgoing.map((f) => `<div class="row">${avatar(person(f.addressee))}
       <div><b>${h(nameOf(f.addressee))}</b><small>request sent</small></div>
@@ -450,10 +453,10 @@ function statsView() {
   const duelsWon = S.duels.filter((d) => d.status === 'done' && d.winner === S.me.id).length;
   const lg = league(S.me.trophies);
 
-  const kpi = (icon, c, n, label, sub = '') => `<div class="kpi" style="--c:${c}"><span>${ic(icon)}</span><b>${n}</b><small>${label}</small>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  const kpi = (icon, c, n, label, sub = '') => `<div class="kpi" style="--c:${c}"><span>${anyIc(icon)}</span><b>${n}</b><small>${label}</small>${sub ? `<em>${sub}</em>` : ''}</div>`;
   return `<header class="title"><h1>Stats</h1></header>
     <section class="streakhero ${lit ? 'lit' : ''}">
-      <div class="sh-flame">${ic('fire')}<b>${st}</b></div>
+      <div class="sh-flame"><img src="assets/streak.webp" alt=""><b>${st}</b></div>
       <div class="sh-main"><h2>${st ? `${fmt(st)}-day streak` : 'No streak yet'}</h2>
         <small>${lit ? 'You read today. Nice!' : st ? 'Read today to keep it going' : 'Read today to start one'} · Best ${plural(S.me.best_streak, 'day')}</small>
         <div class="sh-week">${week.map((w) => `<span class="${w.on ? 'on' : ''} ${w.future ? 'future' : ''} ${w.today ? 'today' : ''}"><i></i><small>${w.n[0]}</small></span>`).join('')}</div>
@@ -466,7 +469,7 @@ function statsView() {
       ${kpi('lightning', 'var(--gold)', avg30, 'pages / day', 'last 30 days')}
       ${kpi('star', 'var(--c-orange)', best ? fmt(best[1]) : 0, 'best day', best ? shortDate(best[0]) : '')}
       ${kpi('check-circle', 'var(--c-violet)', `${read30}<small>/30</small>`, 'days read', 'last 30 days')}
-      ${kpi('fire', 'var(--bad)', S.me.best_streak, 'best streak', 'days')}
+      ${kpi(STREAK, 'var(--bad)', S.me.best_streak, 'best streak', 'days')}
     </section>
     <h3 class="h"><span>${ic('chart-bar')} Pages read</span></h3>
     <section class="card chartcard">
@@ -509,14 +512,14 @@ function trainerCard(p) {
     ['book-open', fmt(p.total_pages), 'pages read', 'var(--c-blue)'],
     ['books', fmt(p.books_done), 'books finished', 'var(--good)'],
     ['egg', t.monsters.length, t.monsters.length === 1 ? 'monster' : 'monsters', 'var(--c-violet)'],
-    ['fire', p.best_streak, 'best streak', 'var(--c-orange)'],
+    [STREAK, p.best_streak, 'best streak', 'var(--c-orange)'],
     ['sword', fmt(p.wins), 'battles won', 'var(--bad)'],
     ['trophy', fmt(p.trophies), 'trophies', 'var(--gold)'],
   ];
   const team = [...t.monsters].sort((a, b) => b.xp - a.xp);
   return `<section class="tcard ${mon ? 'el-' + mon.element : ''}" style="--tc:${t.title.color}">
     <div class="tc-hero hab-${h(p.habitat || 'default')}">
-      <span class="tc-streak">${ic('fire', 'i-fire')} <b>${me ? streak() : p.streak}</b></span>
+      <span class="tc-streak">${STREAK} <b>${me ? streak() : p.streak}</b></span>
       <span class="tc-league">${lgIc(lg)} ${lg.name}</span>
       <div class="tc-mon">${mon ? monImg(mon) : ic('egg')}</div>
       <span class="tc-lv" title="Trainer level"><small>LV</small><b>${t.level}</b></span>
@@ -530,7 +533,7 @@ function trainerCard(p) {
       ${bar(t.cur, t.need, 'tc-bar')}
     </div>
     <div class="tc-stats">${stats.map(([icon, n, label, c]) => `
-      <div style="--c:${c}"><span>${ic(icon)}</span><b>${n}</b><small>${label}</small></div>`).join('')}</div>
+      <div style="--c:${c}"><span>${anyIc(icon)}</span><b>${n}</b><small>${label}</small></div>`).join('')}</div>
     ${team.length ? `<div class="tc-team">${team.map((m) => {
       const lv = levelInfo(m.xp).level;
       return `<span class="el-${m.element}" title="${h(m.name)}">${monImg(m)}<small>${lv ? `Lv ${lv}` : 'Egg'}</small></span>`;
@@ -753,7 +756,7 @@ const SHOP = [
     items: () => [
       { name: 'Streak freeze', desc: `Saves your streak if you miss a day. You have ${S.me.freezes}/2.`, art: `<img src="assets/streak-freeze.webp" alt="">`,
         price: 60, action: 'buy', attrs: 'data-item="freeze"', status: S.me.freezes >= 2 ? 'full' : '' },
-      { name: 'Energy drink', desc: `Refills battle energy to full (${S.me.energy}/${MAX_ENERGY} now). One per day.`, art: `<img src="assets/energy.webp" alt="">`,
+      { name: 'Energy drink', desc: `Refills battle energy to full (${S.me.energy}/${MAX_ENERGY} now). One per day.`, art: `<img src="assets/energy-potion.webp" alt="">`,
         price: 40, action: 'buy', attrs: 'data-item="energy"', status: daily().refills >= 1 ? 'done' : S.me.energy >= MAX_ENERGY ? 'full' : '' },
       { name: 'Double XP', desc: boostEnd() ? `Active until ${until(boostEnd())}. Every page counts twice!` : `x2 XP from reading for the next ${XP_BOOST_MINUTES} minutes.`,
         art: `<img src="assets/xp-potion.webp" alt="">`,
@@ -839,7 +842,7 @@ function eggSheet(s) {
 function infoSheet() {
   const mon = active(), lv = levelInfo(mon.xp), st = streak(), bonus = streakBonus(st), boost = boostEnd();
   const sec = (icon, color, title, items, now = '') => `<section class="info-sec" style="--c:${color}">
-      <h3><span class="ib">${ic(icon)}</span>${title}</h3><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>${now ? `<p class="info-now">${now}</p>` : ''}</section>`;
+      <h3><span class="ib">${anyIc(icon)}</span>${title}</h3><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>${now ? `<p class="info-now">${now}</p>` : ''}</section>`;
   const loop = ['fire', 'plant', 'water', 'fire'].map((k) => `${elIc(k)} ${ELEMENTS[k].name}`).join(' <span class="muted">beats</span> ');
   return `<h2>How Pagelings works</h2><p class="muted info-lead">Read real pages, log them here, and your monster grows.</p>
     <div class="infosheet">
@@ -848,7 +851,7 @@ function infoSheet() {
       `Streak bonus: <b>+10% XP</b> from a 7-day streak, <b>+20%</b> from 30 days.`,
       `Finish a book: <b>+${FINISH_BONUS} XP</b> bonus and <b>+${FINISH_BONUS} coins</b>.`,
       `<b>Double XP</b> makes page XP count twice: buy a potion in the Shop (${XP_BOOST_PRICE} coins, ${XP_BOOST_MINUTES} min) or finish a book over ${FINISH_BOOST_MIN_PAGES} pages (${FINISH_BOOST_HOURS} hours). The finish bonus is never doubled.`,
-    ], `${boost ? `${ic('lightning')} Double XP is on until <b>${until(boost)}</b>. ` : ''}${bonus > 1 ? `${ic('fire')} Your ${st}-day streak gives <b>+${Math.round((bonus - 1) * 100)}% XP</b>.` : `${ic('fire')} Read ${7 - Math.min(st, 6)} more day${7 - Math.min(st, 6) === 1 ? '' : 's'} in a row for the first streak bonus.`}`)}
+    ], `${boost ? `${ic('lightning')} Double XP is on until <b>${until(boost)}</b>. ` : ''}${bonus > 1 ? `${STREAK} Your ${st}-day streak gives <b>+${Math.round((bonus - 1) * 100)}% XP</b>.` : `${STREAK} Read ${7 - Math.min(st, 6)} more day${7 - Math.min(st, 6) === 1 ? '' : 's'} in a row for the first streak bonus.`}`)}
     ${sec('egg-crack', 'var(--c-violet)', 'Levels and evolution', [
       `Eggs hatch after <b>${HATCH_PAGES} pages</b>.`,
       `Each level takes a few more pages than the last.`,
@@ -860,7 +863,7 @@ function infoSheet() {
       `More from daily quests, won battles, duels with friends and the weekly raid.`,
       `Spend them in the Shop on boosts, eggs, habitats and music.`,
     ])}
-    ${sec('fire', 'var(--c-orange)', 'Streaks', [
+    ${sec(STREAK, 'var(--c-orange)', 'Streaks', [
       `Log at least one page every day to grow your streak.`,
       `A <b>streak freeze</b> from the Shop saves it if you miss a day (you can hold 2).`,
     ])}
