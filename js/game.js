@@ -145,6 +145,21 @@ export function streakAfterReading(me, today = dayStr()) {
   return { streak, freezes, last_read: today, best_streak: Math.max(me.best_streak || 0, streak) };
 }
 
+// Days from `from` up to (not including) today that a streak freeze covered. `read` maps day -> pages.
+// Two kinds: missed days the current streak skipped over when the player read again (the freeze was
+// spent then; frozen days don't add to the streak, so walk back from last_read until `streak` read
+// days are counted), and missed days since last_read that a freeze still covers right now.
+export function frozenDays(me, read, from, today = dayStr()) {
+  const out = new Set();
+  if (!me.last_read) return out;
+  if (liveStreak(me, today) > 0) for (let d = addDays(me.last_read, 1); d < today; d = addDays(d, 1)) if (d >= from) out.add(d);
+  let left = me.streak;
+  for (let d = me.last_read; left > 0 && d >= from; d = addDays(d, -1)) {
+    if (read[d]) left--; else out.add(d);
+  }
+  return out;
+}
+
 export const streakBonus = (streak) => (streak >= 30 ? 1.2 : streak >= 7 ? 1.1 : 1);
 
 // ---------- battle ----------

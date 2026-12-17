@@ -5,7 +5,7 @@ import {
 } from './state.js';
 import {
   ELEMENTS, levelInfo, stageName, monsterImg, timeAgo, fighter, elementMult, MOVES, league, hash,
-  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES, MUSIC, FINISH_BOOST_MIN_PAGES, FINISH_BOOST_HOURS, FINISH_BONUS, MAX_LEVEL, xpForLevel,
+  HABITATS, DUEL_TYPES, addDays, parseDay, weekStart, perkText, guardFactor, STARTERS, fusable, isHybrid, RARE_WILD_CHANCE, RARE_WILD_CHANCE_HYBRID, HATCH_PAGES, DAILY_PAGE_LIMIT, MAX_ENERGY, PAGES_PER_ENERGY, EVOLVE_1, EVOLVE_2, diffDays, streakBonus, XP_BOOST_PRICE, XP_BOOST_MINUTES, MUSIC, FINISH_BOOST_MIN_PAGES, FINISH_BOOST_HOURS, FINISH_BONUS, MAX_LEVEL, xpForLevel, frozenDays,
 } from './game.js';
 import { db } from './db.js';
 import { prefs, previewing } from './audio.js';
@@ -412,7 +412,8 @@ function statsView() {
   const st = streak(), lit = S.me.last_read === t;
 
   // streak strip: this week Mon..Sun
-  const wk = weekStart(t), week = DOW.map((n, i) => { const d = addDays(wk, i); return { n, d, on: !!by[d], future: d > t, today: d === t }; });
+  const wk = weekStart(t), frozen = frozenDays(S.me, by, wk, t);
+  const week = DOW.map((n, i) => { const d = addDays(wk, i); return { n, d, on: !!by[d], frozen: !by[d] && frozen.has(d), future: d > t, today: d === t }; });
 
   // main chart
   let items, chartRead, chartGoal;
@@ -459,7 +460,7 @@ function statsView() {
       <div class="sh-flame"><img src="assets/streak.webp" alt=""><b>${st}</b></div>
       <div class="sh-main"><h2>${st ? `${fmt(st)}-day streak` : 'No streak yet'}</h2>
         <small>${lit ? 'You read today. Nice!' : st ? 'Read today to keep it going' : 'Read today to start one'} · Best ${plural(S.me.best_streak, 'day')}</small>
-        <div class="sh-week">${week.map((w) => `<span class="${w.on ? 'on' : ''} ${w.future ? 'future' : ''} ${w.today ? 'today' : ''}"><i></i><small>${w.n[0]}</small></span>`).join('')}</div>
+        <div class="sh-week">${week.map((w) => `<span class="${w.on ? 'on' : ''} ${w.frozen ? 'frozen' : ''} ${w.future ? 'future' : ''} ${w.today ? 'today' : ''}"${w.frozen ? ' title="Saved by a streak freeze"' : ''}><i>${w.frozen ? '<img src="assets/streak-freeze.webp" alt="Frozen">' : ''}</i><small>${w.n[0]}</small></span>`).join('')}</div>
       </div>
       ${S.me.freezes ? `<span class="sh-freeze" title="Streak freezes"><img class="ico" src="assets/streak-freeze.webp" alt=""> ${S.me.freezes}</span>` : ''}
     </section>
