@@ -1,7 +1,7 @@
 // All screens, rendered as HTML strings from state.
 import {
   S, active, person, nameOf, monsterOf, pagesToday, pagesLeftToday, weekPages, streak, quests, raid, ranking,
-  achievements, duelView, badges, today, daily, foughtToday, trainer, boostEnd, ownsMusic, bgm,
+  achievements, duelView, badges, today, daily, foughtToday, trainer, boostEnd, ownsMusic, bgm, labPair,
 } from './state.js';
 import {
   ELEMENTS, levelInfo, stageName, monsterImg, timeAgo, fighter, elementMult, MOVES, league, hash,
@@ -544,50 +544,127 @@ function trainerCard(p) {
   </section>`;
 }
 
-// ---------- fusion lab (breeding hybrids) ----------
-// One compact row per recipe. A recipe shows up once you own one of its parents; the hybrid
-// stays "???" until you can actually breed it. Recipes you haven't found are only counted.
+// ---------- fusion lab (a page of its own, like the Shop) ----------
+// A breeding rig: load two monster families into the glass tubes and the chamber in the middle shows what
+// they would make. Each tube's liquid is its monster's progress to the final form. Below the rig sits the
+// Pagedex, drawn as a family tree. The hybrid stays a silhouette until you can actually breed it.
 const HYBRIDS = Object.keys(ELEMENTS).filter((k) => ELEMENTS[k].parents);
 const bestOf = (el) => S.monsters.filter((m) => m.element === el).sort((a, b) => b.xp - a.xp)[0];
+const recipeFor = (a, b) => (a && b && a !== b ? HYBRIDS.find((k) => ELEMENTS[k].parents.includes(a) && ELEMENTS[k].parents.includes(b)) : null);
+// What you can load: every starter, owned or not (so you can plan ahead), and the hybrids you own.
+const labFamilies = () => Object.keys(ELEMENTS).filter((k) => !isHybrid(k) || bestOf(k));
 
-function fzParent(p) {
-  const m = bestOf(p), lv = m ? levelInfo(m.xp).level : 0, done = lv >= EVOLVE_2;
-  return `<span class="fl-parent el-${p} ${m ? '' : 'missing'} ${done ? 'done' : ''}" style="--p:${pct(lv, EVOLVE_2)}">
-    <span class="fl-ring">${m ? monImg(m) : `<img src="${monsterImg(p, 3)}" alt="">`}</span>
-    <small>${!m ? `Need ${ELEMENTS[p].name}` : done ? `${ic('check')} Ready` : `Lv ${lv}/${EVOLVE_2}`}</small></span>`;
+/** What the rig shows for the loaded pair: idle, same, none (no recipe), locked, ready or bred. */
+function labReaction(a, b) {
+  if (!a || !b) return { state: 'idle' };
+  if (a === b) return { state: 'same' };
+  const k = recipeFor(a, b);
+  if (!k) return { state: 'none' };
+  return { state: bestOf(k) ? 'bred' : fusable(S.monsters).includes(k) ? 'ready' : 'locked', k };
 }
 
-function fusionRow(k) {
-  const e = ELEMENTS[k], mine = bestOf(k), ready = fusable(S.monsters).includes(k), known = mine || ready;
-  const status = mine ? `<span class="fl-tag bred">${ic('check-circle')} Bred</span>`
-    : ready ? `<span class="btn gold sm">${ic('dna')} Fuse</span>`
-    : `<span class="fl-tag">${ic('lock')} Locked</span>`;
-  const attrs = mine ? `data-a="sheet" data-s="dex" data-el="${k}"` : ready ? `data-a="sheet" data-s="fuse" data-el="${k}"` : '';
-  return `<${attrs ? 'button' : 'div'} class="fl-row el-${k} ${ready ? 'ready' : ''} ${mine ? 'bred' : ''}" ${attrs}>
-    ${fzParent(e.parents[0])}<span class="fl-op">+</span>${fzParent(e.parents[1])}<span class="fl-op">${ic('dna')}</span>
-    <span class="fl-child ${known ? '' : 'secret'}"><span class="fl-ring">${mine ? monImg(mine) : known ? `<img src="${monsterImg(k, 0)}" alt="">` : '<b class="fl-q">?</b>'}</span>
-      <small>${known ? `${ic(e.icon)} ${e.name}` : '???'}</small></span>
-    <span class="fl-status">${status}</span>
-  </${attrs ? 'button' : 'div'}>`;
+function labTube(el, slot) {
+  if (!el) return `<div class="lab-tube empty"><span class="lt-cap"></span><span class="lt-glass"><span class="lt-hint">Tube ${slot}<br>empty</span></span><span class="lt-base"></span></div>`;
+  const m = bestOf(el), lv = m ? levelInfo(m.xp).level : 0, full = lv >= EVOLVE_2;
+  return `<button class="lab-tube el-${el} ${m ? '' : 'missing'} ${full ? 'full' : ''}" style="--fill:${m ? Math.max(10, pct(lv, EVOLVE_2)) : 0}%" data-a="labPick" data-el="${el}" aria-label="Take ${ELEMENTS[el].name} out of tube ${slot}">
+    <span class="lt-cap"></span>
+    <span class="lt-glass"><span class="lt-liquid"><i></i><i></i><i></i><i></i></span>${m ? monImg(m) : `<img src="${monsterImg(el, 0)}" alt="">`}</span>
+    <span class="lt-base"></span></button>`;
+}
+function labPlate(el) {
+  if (!el) return '<span class="lab-plate empty"><small>Pick a monster</small></span>';
+  const m = bestOf(el), lv = m ? levelInfo(m.xp).level : 0;
+  return `<span class="lab-plate el-${el}"><b>${ic(ELEMENTS[el].icon)} ${m ? h(m.name) : ELEMENTS[el].name}</b>
+    <small>${!m ? 'Not on your team' : lv >= EVOLVE_2 ? `${ic('check-circle')} Final form` : lv ? `Lv ${lv} / ${EVOLVE_2}` : 'Still an egg'}</small></span>`;
 }
 
-function fusionSection() {
-  const shown = HYBRIDS.filter((k) => ELEMENTS[k].parents.some((p) => bestOf(p)));
-  const bred = HYBRIDS.filter((k) => bestOf(k)).length, hidden = HYBRIDS.length - shown.length;
-  return `<h3 class="h"><span>${ic('dna')} Fusion Lab</span><small>${bred} / ${HYBRIDS.length} bred</small></h3>
-    <section class="card fuselab">
-      <p class="fl-hint">Raise two monsters to their final form (Lv ${EVOLVE_2}) to breed a stronger hybrid. Both parents stay on your team.</p>
-      ${shown.map(fusionRow).join('')}
-      ${hidden ? `<div class="fl-more">${ic('lock')} ${hidden} secret recipe${hidden === 1 ? '' : 's'} left to discover</div>` : ''}
-    </section>`;
+function labChamber(r) {
+  const k = r.k, mine = k && bestOf(k);
+  const art = r.state === 'bred' ? monImg(mine)
+    : r.state === 'ready' ? `<img src="${monsterImg(k, 0)}" alt="">`
+    : r.state === 'locked' ? `<img class="sil" src="${monsterImg(k, 3)}" alt="">`
+    : r.state === 'idle' ? '<b class="lc-q">?</b>' : '<span class="lc-smoke"><i></i><i></i><i></i></span>';
+  return `<div class="lab-chamber"><span class="lc-neck"></span>
+    <span class="lc-bulb"><span class="lc-swirl"></span><span class="lc-liquid"><i></i><i></i><i></i></span>${art}
+      ${r.state === 'ready' ? '<span class="lc-sparks"><i></i><i></i><i></i><i></i></span>' : ''}</span>
+    <span class="lc-stand"></span></div>`;
 }
+
+function labConsole(a, b, r) {
+  const k = r.k, e = k && ELEMENTS[k], fam = (x) => (x ? `${elIc(x)} ${ELEMENTS[x].name}` : '<span class="muted">?</span>');
+  const known = r.state === 'ready' || r.state === 'bred';
+  const result = k ? (known ? `${elIc(k)} ${e.name}` : '???') : r.state === 'idle' ? '<span class="muted">?</span>' : '<span class="muted">nothing</span>';
+  const missing = k && e.parents.find((p) => !bestOf(p));
+  const name = (x) => ELEMENTS[x].name;
+  const msg = { // functions, so only the message for this state is built
+    idle: () => !a && !b ? 'Load two monsters from the tray below to see what they could breed.' : 'Now pick a second monster.',
+    same: () => `Two ${name(a)} monsters won't fuse. Mix two different elements.`,
+    none: () => isHybrid(a) || isHybrid(b) ? 'No reaction. Hybrids can\'t be fused again… yet.' : 'No reaction. These two don\'t share a recipe.',
+    locked: () => `<span class="lcn-note">${e?.blurb}</span>${missing ? `You need a ${name(missing)} on your team first.` : `Raise both to their final form (Lv ${EVOLVE_2}) to reveal it and breed it.`}`,
+    ready: () => `Both parents are at their final form. The reaction is ready! Parents stay on your team.`,
+    bred: () => `You already raised this one: ${raisedAs(k)}.`,
+  }[r.state]();
+  const btn = r.state === 'ready' ? `<button class="btn gold wide" data-a="sheet" data-s="fuse" data-el="${k}">${ic('dna')} Fuse into a ${e.stages[0]}</button>`
+    : r.state === 'bred' ? `<button class="btn ghost wide" data-a="sheet" data-s="dex" data-el="${k}">${ic('book')} Open in the Pagedex</button>`
+    : missing ? `<button class="btn primary wide el-${missing}" data-a="sheet" data-s="egg" data-el="${missing}">${ic('egg')} Adopt a ${name(missing)} egg · 300 ${COIN}</button>` : '';
+  return `<div class="lab-console lcn-${r.state}">
+      <div class="lcn-formula"><span class="lcn-light"></span>${fam(a)}<i>+</i>${fam(b)}<i>=</i><b>${result}</b></div>
+      <p class="lcn-msg">${msg}</p>${btn}</div>`;
+}
+const raisedAs = (k) => { const m = bestOf(k); return `<b>${h(m.name)}</b> the ${stageName(k, levelInfo(m.xp).stage)}`; };
+
+function labTray(a, b) {
+  return labFamilies().map((k) => {
+    const m = bestOf(k), lv = m ? levelInfo(m.xp).level : 0, slot = k === a ? 1 : k === b ? 2 : 0;
+    return `<button class="tray el-${k} ${m ? '' : 'missing'} ${slot ? 'on' : ''}" data-a="labPick" data-el="${k}" aria-pressed="${!!slot}">
+      ${slot ? `<span class="tray-slot">${slot}</span>` : ''}
+      <span class="tray-orb">${m ? monImg(m) : `<img src="${monsterImg(k, 0)}" alt="">`}</span>
+      <b>${ic(ELEMENTS[k].icon)} ${m ? h(m.name) : ELEMENTS[k].name}</b><small>${!m ? 'Not owned' : lv ? `Lv ${lv}` : 'Egg'}</small></button>`;
+  }).join('');
+}
+
+function labView() {
+  const { a, b } = labPair(), r = labReaction(a, b);
+  const fizzle = r.state === 'same' || r.state === 'none';
+  const bred = HYBRIDS.filter((k) => bestOf(k)).length;
+  const jar = (k) => `<i class="jar el-${k} ${bestOf(k) ? '' : 'empty'}" title="${bestOf(k) ? ELEMENTS[k].name : '???'}"></i>`;
+  return `<header class="title shophead labhead">
+      <button class="back" data-a="go" data-tab="${S.labFrom || 'me'}" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h1>Fusion Lab</h1><span class="stat" title="Hybrids bred">${ic('dna')} <b>${bred}</b>/${HYBRIDS.length}</span></header>
+    <section class="lab ${r.k ? `el-${r.k}` : ''} lab-${r.state} ${fizzle ? 'fizzle' : ''} ${r.k ? 'flow' : ''}">
+      <div class="lab-top">
+        <span class="lab-shelf">${STARTERS.map(jar).join('')}</span>
+        <span class="lab-lamp"><i></i></span>
+        <span class="lab-shelf">${HYBRIDS.map(jar).join('')}</span>
+      </div>
+      <div class="lab-rig">
+        ${labTube(a, 1)}<span class="lab-pipe ${a ? `el-${a}` : ''}"><i></i></span>${labChamber(r)}<span class="lab-pipe rev ${b ? `el-${b}` : ''}"><i></i></span>${labTube(b, 2)}
+      </div>
+      <div class="lab-bench"></div>
+      <div class="lab-plates">${labPlate(a)}<span></span>${labPlate(b)}</div>
+      ${labConsole(a, b, r)}
+    </section>
+    <h3 class="h"><span>${ic('flask')} Specimens</span><small>Tap two to load the tubes</small></h3>
+    <section class="lab-tray">${labTray(a, b)}</section>
+    ${dexTree()}`;
+}
+
 function fusionBanner() {
   const k = fusable(S.monsters)[0];
   if (!k) return '';
   const e = ELEMENTS[k];
-  return `<button class="card fzbanner el-${k}" data-a="sheet" data-s="fuse" data-el="${k}">
+  return `<button class="card fzbanner el-${k}" data-a="openLab" data-pa="${e.parents[0]}" data-pb="${e.parents[1]}">
     <span class="fz-orb"><img src="${monsterImg(k, 0)}" alt=""></span>
     <span><small>${ic('lightning')} A STORM IS BREWING</small><b>Your ${e.parents.map((p) => ELEMENTS[p].name).join(' and ')} can breed a new monster!</b></span></button>`;
+}
+// The way into the lab from the Me tab: a jar for each hybrid, filled once you've bred it.
+function labDoor() {
+  const ready = fusable(S.monsters).length, fams = Object.keys(ELEMENTS);
+  const found = fams.reduce((n, el) => n + bestStage(el) + 1, 0);
+  return `<button class="card labdoor ${ready ? 'ready' : ''}" data-a="openLab">
+    <span class="ld-jars">${HYBRIDS.map((k) => `<i class="jar el-${k} ${bestOf(k) ? '' : 'empty'}"></i>`).join('')}</span>
+    <span class="ld-txt"><b>${ic('dna')} Fusion Lab</b><small>${ready ? `${ic('lightning')} A fusion is ready!` : 'Breed hybrids · family tree'}</small></span>
+    <span class="ld-count"><b>${found}</b><small>/ ${fams.length * 4} forms</small></span></button>`;
 }
 function fuseSheet(s) {
   const e = ELEMENTS[s.el];
@@ -600,33 +677,62 @@ function fuseSheet(s) {
       <button class="btn gold big wide">${ic('dna')} Fuse ${e.parents.map((p) => ELEMENTS[p].name).join(' + ')}</button></form>`;
 }
 
-// ---------- pagedex ----------
-// One compact card per monster family (scales as families are added); tap a card for its full evolution line.
+// ---------- pagedex: the family tree ----------
+// Every family on one chart: the book they all hatch from, then one row per generation (starters, then the
+// hybrids bred from them), with a line from each parent to its child. Lines light up once you've raised that
+// child; families you haven't found are silhouettes. Tap a monster for its evolution line.
 const STAGE_REQ = ['Egg', 'Lv 1', `Lv ${EVOLVE_1}`, `Lv ${EVOLVE_2}`];
 const bestStage = (el) => Math.max(-1, ...S.monsters.filter((m) => m.element === el).map((m) => levelInfo(m.xp).stage));
-const DEX_FILTERS = [['all', 'All'], ['starter', 'Starters'], ['hybrid', 'Hybrids']];
+const genOf = (el) => (ELEMENTS[el].parents ? 1 + Math.max(...ELEMENTS[el].parents.map(genOf)) : 0);
+const GEN_NAMES = ['Starters', 'Hybrids'];
+const TREE = { root: 64, top: 100, row: 112, gap: 66 }; // px: root block, first row, node height, space between rows
 
-function dexSection() {
-  const fams = Object.keys(ELEMENTS), filter = S.sub.dex || 'all';
-  const found = fams.reduce((n, el) => n + bestStage(el) + 1, 0), total = fams.length * 4;
-  const shown = fams.filter((el) => filter === 'all' || (filter === 'hybrid') === isHybrid(el));
-  return `<h3 class="h"><span>${ic('book')} Pagedex</span><small>${found} / ${total}</small></h3>
-    <section class="card dexbox">
-      ${bar(found, total, 'dexbar')}
-      <div class="dexfilter">${DEX_FILTERS.map(([k, n]) => `<button class="${filter === k ? 'on' : ''}" data-a="sub" data-tab="dex" data-sub="${k}">${n}</button>`).join('')}</div>
-      <div class="dex">${shown.map(dexCard).join('')}</div>
-    </section>`;
+/** Rows of families by generation, and each family's x (0-100). Children sit under their parents. */
+function treeLayout() {
+  const rows = [], x = {};
+  for (const k of Object.keys(ELEMENTS)) (rows[genOf(k)] ||= []).push(k);
+  const under = (k) => ELEMENTS[k].parents.reduce((n, p) => n + x[p], 0) / ELEMENTS[k].parents.length;
+  rows.forEach((row, g) => {
+    if (g) row.sort((p, q) => under(p) - under(q));
+    row.forEach((k, i) => { x[k] = ((i + 0.5) / row.length) * 100; });
+  });
+  return { rows, x };
 }
 
-function dexCard(el) {
-  const e = ELEMENTS[el], best = bestStage(el), got = best >= 0, done = best >= 3;
-  return `<button class="dexcard el-${el} ${got ? 'got' : ''} ${done ? 'done' : ''}" data-a="sheet" data-s="dex" data-el="${el}">
-    ${isHybrid(el) ? `<span class="dx-tag">${ic('dna')}</span>` : ''}${done ? `<span class="dx-crown">${ic('crown')}</span>` : ''}
-    <span class="dx-orb"><img src="${monsterImg(el, got ? best : 3)}" alt="" loading="lazy"></span>
-    <b>${got ? `${ic(e.icon)} ${e.name}` : '???'}</b>
-    <small>${got ? stageName(el, best) : 'Not discovered'}</small>
-    <span class="dx-pips">${[0, 1, 2, 3].map((st) => `<i class="${st <= best ? 'on' : ''}"></i>`).join('')}</span>
-  </button>`;
+function dexTree() {
+  const fams = Object.keys(ELEMENTS), { rows, x } = treeLayout();
+  const found = fams.reduce((n, el) => n + bestStage(el) + 1, 0), total = fams.length * 4;
+  const top = (g) => TREE.top + g * (TREE.row + TREE.gap), H = top(rows.length - 1) + TREE.row + 6;
+  const curve = (x1, y1, x2, y2) => `M${x1} ${y1}C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`;
+  const edge = (d, cls) => `<path class="${cls}" d="${d}"/><path class="${cls} dt-flow" d="${d}"/>`;
+  const lines = [], knots = [];
+  for (const k of rows[0]) lines.push(edge(curve(50, TREE.root, x[k], top(0) - 2), `dt-root ${bestStage(k) >= 0 ? 'lit' : ''}`));
+  rows.slice(1).forEach((row, i) => row.forEach((k) => {
+    const yk = top(i + 1) - 16, lit = bestStage(k) >= 0 ? 'lit' : '';
+    for (const p of ELEMENTS[k].parents) lines.push(edge(curve(x[p], top(genOf(p)) + TREE.row, x[k], yk), `el-${p} ${lit}`));
+    lines.push(`<path class="dt-stem el-${k} ${lit}" d="M${x[k]} ${yk}L${x[k]} ${top(i + 1) + 4}"/>`);
+    knots.push(`<span class="dt-knot el-${k} ${lit}" style="left:${x[k]}%;top:${yk}px">${ic('dna')}</span>`);
+  }));
+  const node = (k, g) => {
+    const e = ELEMENTS[k], best = bestStage(k), got = best >= 0, done = best >= 3;
+    return `<button class="tn el-${k} ${isHybrid(k) ? 'hy' : ''} ${got ? 'got' : ''} ${done ? 'done' : ''}" style="left:${x[k]}%;top:${top(g)}px" data-a="sheet" data-s="dex" data-el="${k}" aria-label="${got ? e.name : 'Undiscovered'} family">
+      <span class="tn-orb">${done ? `<span class="tn-crown">${ic('crown')}</span>` : ''}<img src="${monsterImg(k, got ? best : 3)}" alt="" loading="lazy"></span>
+      <b>${got ? `${ic(e.icon)} ${e.name}` : '???'}</b><small>${got ? stageName(k, best) : 'Not found'}</small>
+      <span class="dx-pips">${[0, 1, 2, 3].map((st) => `<i class="${st <= best ? 'on' : ''}"></i>`).join('')}</span></button>`;
+  };
+  return `<h3 class="h"><span>${ic('book')} Pagedex</span><small>${found} / ${total} forms found</small></h3>
+    <section class="card dextree">
+      ${bar(found, total, 'dexbar')}
+      <div class="dt-map" style="height:${H}px">
+        ${rows.map((row, g) => `<span class="dt-tier" style="top:${top(g) - 8}px;height:${TREE.row + 16}px">${GEN_NAMES[g] || `Gen ${g + 1}`}</span>`).join('')}
+        <div class="dt-plot">
+          <svg class="dt-lines" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>
+          <span class="dt-book">${ic('book-open')}<small>Every monster hatches from a book</small></span>
+          ${knots.join('')}${rows.map((row, g) => row.map((k) => node(k, g)).join('')).join('')}
+        </div>
+      </div>
+      <p class="dt-legend"><span><i class="lg-lit"></i> Bloodline found</span><span><i class="lg-dim"></i> Still a mystery</span><span>Tap a monster to see how it evolves</span></p>
+    </section>`;
 }
 
 function dexSheet(s) {
@@ -660,8 +766,7 @@ function meView() {
       <button class="btn ghost sm" data-a="sheet" data-s="settings">${ic('gear')} Settings</button></div></header>
     ${trainerCard(S.me)}
     <button class="btn gold wide" data-a="go" data-tab="shop">${ic('shopping-cart')} Shop · ${fmt(S.me.coins)} ${COIN}</button>
-    ${fusionSection()}
-    ${dexSection()}
+    ${labDoor()}
     <h3 class="h">Badges <small>${ach.filter((a) => a.got).length} / ${ach.length}</small></h3>
     <section class="badges">${ach.map((a) => `<div class="${a.got ? 'got' : ''}"><span>${ic(a.icon)}</span><b>${a.name}</b><small>${a.desc}</small></div>`).join('')}</section>`;
 }
@@ -1010,7 +1115,7 @@ export function view() {
   if (!S.monsters.length) return starterView();
   if (active()) document.body.dataset.el = active().element;
   const b = badges();
-  const screen = { home: homeView, library: libraryView, arena: arenaView, friends: friendsView, stats: statsView, me: meView, shop: shopView }[S.tab]();
+  const screen = { home: homeView, library: libraryView, arena: arenaView, friends: friendsView, stats: statsView, me: meView, shop: shopView, lab: labView }[S.tab]();
   const page = S.profile && S.people[S.profile.id] ? profileView(S.profile) : screen;
   const nav = [['home', 'Home'], ['library', 'Library'], ['arena', 'Arena'], ['friends', 'Friends'], ['stats', 'Stats'], ['me', 'Me']].map(([k, n]) =>
     `<button data-a="go" data-tab="${k}" class="${S.tab === k ? 'on' : ''}" ${S.tab === k ? 'aria-current="page"' : ''}>${ic(NAV_ICONS[k])}<span>${n}</span>${b[k] ? `<em>${b[k]}</em>` : ''}</button>`).join('');

@@ -1,5 +1,5 @@
 // Boot, event wiring and every action the player can take.
-import { S, active, person, monsterOf, loadAll, daily, foughtToday, quests, raid, duelView, today, pagesLeftToday, boostEnd, xpMult, ownsMusic, bgm } from './state.js';
+import { S, active, person, monsterOf, loadAll, daily, foughtToday, quests, raid, duelView, today, pagesLeftToday, boostEnd, xpMult, ownsMusic, bgm, labPair } from './state.js';
 import { view, h, COIN, ENERGY } from './views.js';
 import { db } from './db.js';
 import * as G from './game.js';
@@ -204,6 +204,21 @@ const A = {
     refreshIfStale(30000);
   },
   sub(d) { S.sub[d.tab] = d.sub; render(); },
+  // The Fusion Lab page. Its back button returns where you came from; the Home banner loads the ready pair.
+  openLab(d) {
+    if (S.tab !== 'lab') S.labFrom = S.tab;
+    if (d.pa) S.lab = { a: d.pa, b: d.pb };
+    A.go({ tab: 'lab' });
+  },
+  // Tap a monster to load it into the first empty tube, tap it again to take it out. With both tubes full, it replaces tube 2.
+  labPick(d) {
+    const L = { ...labPair() };
+    if (L.a === d.el) L.a = null;
+    else if (L.b === d.el) L.b = null;
+    else if (!L.a) L.a = d.el;
+    else L.b = d.el;
+    S.lab = L; render();
+  },
   sheet(d) {
     const { a, ...rest } = d;
     S.sheet = rest; render();
@@ -390,7 +405,7 @@ const A = {
   sound(d) { Audio.setPref(d.k, d.on === '1'); render(); },
   async logout() {
     await db.logout();
-    Object.assign(S, { me: null, monsters: [], books: [], logs: [], friends: [], events: [], duels: [], battles: [], sheet: null, tab: 'home', auth: { mode: 'login', error: '' } });
+    Object.assign(S, { me: null, monsters: [], books: [], logs: [], friends: [], events: [], duels: [], battles: [], sheet: null, tab: 'home', lab: null, labFrom: 'me', auth: { mode: 'login', error: '' } });
     delete document.body.dataset.el;
     render();
   },

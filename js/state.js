@@ -2,6 +2,7 @@
 import { db } from './db.js';
 import {
   dayStr, addDays, diffDays, weekStart, levelInfo, hash, raidFor, liveStreak, ACHIEVEMENTS, ELEMENTS, DAILY_PAGE_LIMIT, trainerLevel, MUSIC,
+  fusable, isHybrid, STARTERS,
 } from './game.js';
 
 export const S = {
@@ -11,6 +12,7 @@ export const S = {
   events: [], cheers: [], duels: [], battles: [], people: {},
   tab: 'home', sub: { library: 'reading', arena: 'battle', friends: 'feed', shop: 'all', stats: '30' },
   sheet: null, profile: null, battle: null, party: [], busy: false, admin: false,
+  lab: null, labFrom: 'me', // the two families loaded in the Fusion Lab, and the tab its back button returns to
   auth: { mode: 'signup', error: '', name: '' }, starter: { element: null, name: '' },
 };
 
@@ -18,6 +20,14 @@ export const today = () => dayStr();
 export const active = () => S.monsters.find((m) => m.id === S.me.active_monster) || S.monsters[0];
 export const person = (id) => (id === S.me.id ? S.me : S.people[id]);
 export const nameOf = (id) => (id === S.me.id ? 'You' : person(id)?.username || 'Someone');
+/** The pair in the Fusion Lab's tubes. Until you pick, a pair that's ready to fuse, else your active monster's family. */
+export function labPair() {
+  if (S.lab) return S.lab;
+  const k = fusable(S.monsters)[0];
+  if (k) return { a: ELEMENTS[k].parents[0], b: ELEMENTS[k].parents[1] };
+  const el = active().element;
+  return { a: isHybrid(el) ? STARTERS.find((s) => S.monsters.some((m) => m.element === s)) || null : el, b: null };
+}
 export const monsterOf = (profile) =>
   profile.id === S.me.id ? active() : S.fmon[profile.active_monster] || Object.values(S.fmon).find((m) => m.owner === profile.id);
 
